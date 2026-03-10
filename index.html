@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Revvmark — Lapsed Trademark Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #080808;
+      --surface: #0f0f0f;
+      --surface2: #161616;
+      --border: #222222;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --gold-dim: rgba(201,168,76,0.15);
+      --white: #f5f0e8;
+      --muted: #888880;
+      --text: #d4cfc4;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 60px;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    nav.scrolled {
+      background: rgba(8,8,8,0.92);
+      border-color: var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: 0.02em;
+    }
+    .nav-logo span { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 32px; }
+    .nav-link {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: var(--white); }
+    .nav-cta {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--gold);
+      color: var(--black);
+      padding: 10px 20px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .nav-cta:hover { background: var(--gold-light); }
+
+    /* ── TICKER ── */
+    .ticker-wrap {
+      position: fixed;
+      top: 73px; left: 0; right: 0;
+      z-index: 99;
+      background: var(--gold);
+      padding: 6px 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .ticker-track {
+      display: inline-block;
+      animation: ticker 40s linear infinite;
+    }
+    .ticker-track span {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--black);
+      padding: 0 40px;
+    }
+    .ticker-track span::before {
+      content: '◆';
+      margin-right: 40px;
+      opacity: 0.5;
+    }
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 160px 60px 100px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+    .hero-glow {
+      position: absolute;
+      top: 20%;
+      right: -10%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.2s;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(52px, 7vw, 96px);
+      font-weight: 900;
+      line-height: 1.0;
+      color: var(--white);
+      max-width: 800px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.4s;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: var(--gold);
+    }
+    .hero-sub {
+      margin-top: 32px;
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.6s;
+    }
+    .hero-actions {
+      margin-top: 48px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.8s;
+    }
+    .btn-primary {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--gold);
+      color: var(--black);
+      padding: 16px 32px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s, transform 0.2s;
+      font-weight: 500;
+    }
+    .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+    .btn-secondary {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: transparent;
+      color: var(--gold);
+      padding: 16px 32px;
+      border: 1px solid var(--gold);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .btn-secondary:hover { background: var(--gold-dim); transform: translateY(-1px); }
+    .hero-note {
+      margin-top: 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 1s;
+    }
+
+    /* ── STATS BAR ── */
+    .stats {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+    }
+    .stat {
+      padding: 40px 40px;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 42px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1;
+    }
+    .stat-num span { color: var(--gold); }
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* ── SECTION BASE ── */
+    section { padding: 100px 60px; }
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      max-width: 60px;
+      height: 1px;
+      background: var(--gold);
+      opacity: 0.4;
+    }
+    h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(36px, 4vw, 56px);
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1.1;
+    }
+    h2 em { font-style: italic; color: var(--gold); }
+
+    /* ── HOW IT WORKS ── */
+    .how { background: var(--surface); }
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      margin-top: 64px;
+      border: 1px solid var(--border);
+    }
+    .how-step {
+      padding: 48px 40px;
+      border-right: 1px solid var(--border);
+      position: relative;
+      transition: background 0.3s;
+    }
+    .how-step:hover { background: var(--surface2); }
+    .how-step:last-child { border-right: none; }
+    .step-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 64px;
+      font-weight: 900;
+      color: var(--border);
+      line-height: 1;
+      margin-bottom: 24px;
+      transition: color 0.3s;
+    }
+    .how-step:hover .step-num { color: var(--gold-dim); }
+    .step-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 16px;
+    }
+    .step-text {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .step-icon {
+      position: absolute;
+      top: 48px;
+      right: 40px;
+      font-size: 24px;
+      opacity: 0.3;
+    }
+
+    /* ── SAMPLE REPORT ── */
+    .report-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+    .report-left h2 { margin-bottom: 24px; }
+    .report-left p {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.8;
+      margin-bottom: 16px;
+    }
+    .report-left .btn-primary { margin-top: 16px; }
+    .report-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0;
+      overflow: hidden;
+    }
+    .report-header {
+      background: var(--gold);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .report-header-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--black);
+    }
+    .report-header-date {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: rgba(0,0,0,0.5);
+    }
+    .report-entry {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      transition: background 0.2s;
+    }
+    .report-entry:hover { background: var(--surface2); }
+    .report-entry:last-child { border-bottom: none; }
+    .entry-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 4px;
+    }
+    .entry-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+    .entry-score {
+      text-align: right;
+    }
+    .score-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .score-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .score-bar {
+      width: 60px;
+      height: 3px;
+      background: var(--border);
+      margin-top: 6px;
+      position: relative;
+    }
+    .score-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--gold);
+    }
+
+    /* ── PRICING ── */
+    .pricing { background: var(--surface); }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      margin-top: 64px;
+      max-width: 800px;
+    }
+    .price-card {
+      background: var(--black);
+      border: 1px solid var(--border);
+      padding: 48px 40px;
+      position: relative;
+      transition: border-color 0.3s;
+    }
+    .price-card:hover { border-color: var(--gold); }
+    .price-card.featured {
+      border-color: var(--gold);
+      background: var(--surface2);
+    }
+    .price-tag {
+      position: absolute;
+      top: -1px; right: 24px;
+      background: var(--gold);
+      color: var(--black);
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      font-weight: 500;
+    }
+    .price-tier {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 24px;
+    }
+    .price-amount {
+      font-family: 'Playfair Display', serif;
+      font-size: 52px;
+      font-weight: 900;
+      color: var(--white);
+      line-height: 1;
+    }
+    .price-amount sup {
+      font-size: 24px;
+      vertical-align: top;
+      margin-top: 12px;
+      display: inline-block;
+    }
+    .price-period {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      margin-bottom: 32px;
+    }
+    .price-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 28px;
+    }
+    .price-features { list-style: none; }
+    .price-features li {
+      font-size: 14px;
+      color: var(--muted);
+      padding: 8px 0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .price-features li::before {
+      content: '→';
+      color: var(--gold);
+      font-family: 'DM Mono', monospace;
+      flex-shrink: 0;
+    }
+    .price-features li strong { color: var(--white); font-weight: 500; }
+    .price-cta {
+      margin-top: 36px;
+      width: 100%;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .price-cta-outline {
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      background: transparent;
+    }
+    .price-cta-outline:hover { background: var(--gold-dim); }
+    .price-cta-filled {
+      border: 1px solid var(--gold);
+      color: var(--black);
+      background: var(--gold);
+    }
+    .price-cta-filled:hover { background: var(--gold-light); }
+
+    /* ── ONE-TIME REPORTS ── */
+    .otp-section { background: var(--black); }
+    .otp-intro {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 600px;
+      margin-top: 20px;
+    }
+    .otp-pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      max-width: 800px;
+    }
+    .otp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 40px 36px;
+      position: relative;
+      transition: border-color 0.3s;
+    }
+    .otp-card:hover { border-color: var(--gold); }
+    .otp-card.popular { border-color: var(--gold); background: var(--surface2); }
+    /* ── WHO IT'S FOR ── */
+    .who-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      margin-top: 64px;
+      border: 1px solid var(--border);
+    }
+    .who-card {
+      padding: 40px 32px;
+      border-right: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    .who-card:last-child { border-right: none; }
+    .who-card:hover { background: var(--surface2); }
+    .who-icon {
+      font-size: 28px;
+      margin-bottom: 20px;
+      display: block;
+    }
+    .who-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 12px;
+    }
+    .who-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── FAQ ── */
+    .faq { background: var(--surface); }
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      margin-top: 64px;
+      border: 1px solid var(--border);
+    }
+    .faq-item {
+      padding: 36px 40px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .faq-item:nth-child(2n) { border-right: none; }
+    .faq-item:nth-last-child(-n+2) { border-bottom: none; }
+    .faq-q {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 12px;
+    }
+    .faq-a {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── CTA BANNER ── */
+    .cta-banner {
+      background: var(--gold);
+      padding: 80px 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 40px;
+    }
+    .cta-banner h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(28px, 3vw, 44px);
+      font-weight: 900;
+      color: var(--black);
+      max-width: 560px;
+    }
+    .cta-banner-right { flex-shrink: 0; }
+    .btn-dark {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--black);
+      color: var(--gold);
+      padding: 18px 36px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s;
+    }
+    .btn-dark:hover { background: #111; transform: translateY(-1px); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--black);
+      border-top: 1px solid var(--border);
+      padding: 48px 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .footer-logo span { color: var(--gold); }
+    .footer-links { display: flex; gap: 32px; }
+    .footer-link {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-link:hover { color: var(--gold); }
+    .footer-copy {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    /* ── AUTH MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 200;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(8px);
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 48px 40px;
+      width: 420px;
+      max-width: 90vw;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 16px; right: 20px;
+      background: none; border: none;
+      color: var(--muted);
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: var(--white); }
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 8px;
+    }
+    .modal-subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+    .form-group { margin-bottom: 20px; }
+    .form-label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--black);
+      border: 1px solid var(--border);
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--gold); }
+    .form-input::placeholder { color: var(--muted); }
+    .form-error {
+      color: #e74c3c;
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+    }
+    .form-error.visible { display: block; }
+    .modal-toggle {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .modal-toggle a {
+      color: var(--gold);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .modal-toggle a:hover { text-decoration: underline; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.animate {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    .reveal.animate.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      .nav-right { gap: 12px; }
+      .nav-link { font-size: 9px; letter-spacing: 0.08em; }
+      .nav-cta { padding: 8px 14px; font-size: 9px; }
+      .ticker-wrap { top: 65px; }
+      .hero { padding: 120px 24px 60px; }
+      .hero-sub { font-size: 15px; margin-top: 20px; }
+      .hero-actions { margin-top: 32px; }
+      section { padding: 72px 24px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat { border-bottom: 1px solid var(--border); }
+      .how-grid { grid-template-columns: 1fr; }
+      .how-step { border-right: none; border-bottom: 1px solid var(--border); }
+      .report-section { grid-template-columns: 1fr; }
+      .pricing-grid { grid-template-columns: 1fr; max-width: 420px; }
+      .otp-pricing-grid { grid-template-columns: 1fr; max-width: 420px; }
+      .who-grid { grid-template-columns: 1fr 1fr; }
+      .faq-grid { grid-template-columns: 1fr; }
+      .faq-item { border-right: none; }
+      .cta-banner { flex-direction: column; text-align: center; padding: 60px 24px; }
+      footer { flex-direction: column; gap: 24px; text-align: center; padding: 40px 24px; }
+      .footer-links { flex-wrap: wrap; justify-content: center; gap: 16px; }
+      .footer-copy { font-size: 9px; line-height: 1.6; }
+      .modal { padding: 32px 24px; }
+      .modal-title { font-size: 22px; }
+    }
+    @media (max-width: 480px) {
+      .nav-right .nav-link { display: none; }
+      .hero h1 { font-size: 36px; }
+      .hero-sub { font-size: 14px; }
+      .who-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav id="nav">
+    <div class="nav-logo">Revv<span>mark</span></div>
+    <div class="nav-right">
+      <a href="#how" class="nav-link">How it works</a>
+      <a href="#pricing" class="nav-link">Pricing</a>
+      <a href="#one-time" class="nav-link">One-Time</a>
+      <a href="#faq" class="nav-link">FAQ</a>
+      <span id="nav-auth-area">
+        <a href="mailto:contact@revvmark.com" class="nav-cta">Contact Us</a>
+      </span>
+    </div>
+  </nav>
+
+  <!-- TICKER -->
+  <div class="ticker-wrap">
+    <div class="ticker-track">
+      <span>Kodachrome</span><span>Blockbuster</span><span>Jamba</span><span>Polaroid Print</span><span>Vine</span><span>Myspace</span><span>Oldsmobile</span><span>Pan Am</span><span>Borders Books</span><span>RadioShack</span><span>Toys R Us</span><span>Napster</span><span>Tower Records</span><span>Compaq</span>
+      <span>Kodachrome</span><span>Blockbuster</span><span>Jamba</span><span>Polaroid Print</span><span>Vine</span><span>Myspace</span><span>Oldsmobile</span><span>Pan Am</span><span>Borders Books</span><span>RadioShack</span><span>Toys R Us</span><span>Napster</span><span>Tower Records</span><span>Compaq</span>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-label">USPTO Intelligence Platform</div>
+    <h1>Dead brands.<br><em>Alive demand.</em><br>Yours to claim.</h1>
+    <p class="hero-sub">Revvmark identifies US trademarks that have legally lapsed but still carry real consumer search volume — delivered monthly to brand investors, IP attorneys, and market-savvy entrepreneurs.</p>
+    <div class="hero-actions">
+      <a href="mailto:contact@revvmark.com" class="btn-primary">Get In Touch</a>
+      <a href="#how" class="btn-secondary">See How It Works</a>
+    </div>
+    <p class="hero-note">Lapsed trademark intelligence &nbsp;·&nbsp; Monthly reports &nbsp;·&nbsp; Built for brand investors</p>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats reveal">
+    <div class="stat">
+      <div class="stat-num">40<span>K+</span></div>
+      <div class="stat-label">Trademarks lapse annually</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num"><span>$</span>250</div>
+      <div class="stat-label">Average USPTO re-registration fee</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">24<span>mo</span></div>
+      <div class="stat-label">Average demand persistence window</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">72<span>hr</span></div>
+      <div class="stat-label">From lapse to your report</div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how">
+    <div class="section-label">The process</div>
+    <h2>Three steps to <em>first-mover</em> advantage</h2>
+    <div class="how-grid reveal">
+      <div class="how-step">
+        <div class="step-num">01</div>
+        <span class="step-icon">🔍</span>
+        <div class="step-title">We scan the USPTO weekly</div>
+        <p class="step-text">Every week we ingest the full USPTO trademark database and identify marks that have entered abandoned or expired status within the last 24 months — filtered by your chosen category.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-num">02</div>
+        <span class="step-icon">📈</span>
+        <div class="step-title">We cross-reference live demand</div>
+        <p class="step-text">Each lapsed trademark is checked against current search volume signals. We surface only the marks where consumer memory is still active — demand that legal protection no longer covers.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-num">03</div>
+        <span class="step-icon">📄</span>
+        <div class="step-title">You receive a ranked report</div>
+        <p class="step-text">A curated monthly PDF arrives in your inbox — ranked opportunities with opportunity scores, USPTO class details, and filing instructions. First to know means first to file.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SAMPLE REPORT -->
+  <section>
+    <div class="report-section">
+      <div class="report-left reveal">
+        <div class="section-label">Sample output</div>
+        <h2>What a <em>Revvmark</em> report looks like</h2>
+        <p>Every entry is ranked by our opportunity score — a composite of search demand persistence, category competition, and re-registration viability. The top 20 opportunities in your category, every month.</p>
+        <p>Each entry includes the USPTO filing class, the specific goods and services covered, and a direct link to the TEAS filing portal so you can act in under an hour.</p>
+        <a href="mailto:contact@revvmark.com" class="btn-primary">Request a Report</a>
+      </div>
+      <div class="report-card reveal">
+        <div class="report-header">
+          <div class="report-header-title">Revvmark — Apparel Intelligence</div>
+          <div class="report-header-date">February 2026</div>
+        </div>
+        <div class="report-entry">
+          <div>
+            <div class="entry-name">Veldt & Co.</div>
+            <div class="entry-meta">IC 025 · Apparel · Lapsed Aug 2025 · Former holder deregistered</div>
+          </div>
+          <div class="entry-score">
+            <div class="score-num">94</div>
+            <div class="score-label">Opportunity</div>
+            <div class="score-bar"><div class="score-fill" style="width:94%"></div></div>
+          </div>
+        </div>
+        <div class="report-entry">
+          <div>
+            <div class="entry-name">Ironleaf</div>
+            <div class="entry-meta">IC 025 · Outdoor Apparel · Lapsed Oct 2025 · No conflicting marks</div>
+          </div>
+          <div class="entry-score">
+            <div class="score-num">88</div>
+            <div class="score-label">Opportunity</div>
+            <div class="score-bar"><div class="score-fill" style="width:88%"></div></div>
+          </div>
+        </div>
+        <div class="report-entry">
+          <div>
+            <div class="entry-name">Strand Supply</div>
+            <div class="entry-meta">IC 025 · Streetwear · Lapsed Nov 2025 · High search persistence</div>
+          </div>
+          <div class="entry-score">
+            <div class="score-num">81</div>
+            <div class="score-label">Opportunity</div>
+            <div class="score-bar"><div class="score-fill" style="width:81%"></div></div>
+          </div>
+        </div>
+        <div class="report-entry">
+          <div>
+            <div class="entry-name">Coldframe</div>
+            <div class="entry-meta">IC 025 · Athletic · Lapsed Dec 2025 · Regional demand signal</div>
+          </div>
+          <div class="entry-score">
+            <div class="score-num">74</div>
+            <div class="score-label">Opportunity</div>
+            <div class="score-bar"><div class="score-fill" style="width:74%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHO IT'S FOR -->
+  <section style="background: var(--surface);">
+    <div class="section-label">The audience</div>
+    <h2 class="reveal">Built for people who <em>move first</em></h2>
+    <div class="who-grid reveal">
+      <div class="who-card">
+        <span class="who-icon">🏷️</span>
+        <div class="who-title">Brand Investors</div>
+        <p class="who-text">You acquire and revive dormant brands. Revvmark is your deal sourcing engine — surfacing candidates before they surface to anyone else.</p>
+      </div>
+      <div class="who-card">
+        <span class="who-icon">📦</span>
+        <div class="who-title">Amazon & DTC Sellers</div>
+        <p class="who-text">Launching in a new category? A lapsed trademark with proven consumer demand gives you instant brand recognition for the cost of a filing fee.</p>
+      </div>
+      <div class="who-card">
+        <span class="who-icon">⚖️</span>
+        <div class="who-title">IP Attorneys</div>
+        <p class="who-text">Advise brand acquisition clients with intelligence they can't get themselves. Revvmark makes you the attorney who sees opportunities first.</p>
+      </div>
+      <div class="who-card">
+        <span class="who-icon">🚀</span>
+        <div class="who-title">Entrepreneurs</div>
+        <p class="who-text">Building a new company? The right lapsed brand name means you inherit years of consumer familiarity before you've shipped a single product.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing">
+    <div class="section-label">Plans</div>
+    <h2 class="reveal">Simple pricing.<br><em>Asymmetric upside.</em></h2>
+    <div class="pricing-grid reveal">
+      <div class="price-card">
+        <div class="price-tier">Basic</div>
+        <div class="price-amount"><sup>$</sup>99</div>
+        <div class="price-period">per month · billed monthly</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><strong>One category</strong> monitored monthly</li>
+          <li><strong>Top 20 opportunities</strong> per report</li>
+          <li>Full USPTO class and filing details</li>
+          <li>Opportunity score and ranking</li>
+          <li>PDF delivery within 48 hours</li>
+          <li>14-day free trial to start</li>
+        </ul>
+        <a href="mailto:contact@revvmark.com" class="price-cta price-cta-outline">Contact Us</a>
+      </div>
+      <div class="price-card featured">
+        <div class="price-tag">Most Popular</div>
+        <div class="price-tier">Pro</div>
+        <div class="price-amount"><sup>$</sup>199</div>
+        <div class="price-period">per month · billed monthly</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><strong>Three categories</strong> monitored monthly</li>
+          <li><strong>Top 20 per category</strong> — 60 opportunities total</li>
+          <li>Full USPTO class and filing details</li>
+          <li>Advanced opportunity scoring</li>
+          <li><strong>PDF report downloads</strong></li>
+          <li>Priority delivery within 24 hours</li>
+          <li>14-day free trial to start</li>
+        </ul>
+        <a href="mailto:contact@revvmark.com" class="price-cta price-cta-filled">Contact Us</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONE-TIME REPORTS -->
+  <section class="otp-section" id="one-time">
+    <div class="section-label">One-time reports</div>
+    <h2 class="reveal">Just need <em>one brand name?</em></h2>
+    <p class="otp-intro reveal">Not ready for a monthly subscription? Buy a single curated report — pick your category, get a ranked list of available lapsed trademarks with demand signals, delivered to your inbox.</p>
+
+    <p class="reveal" style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin-bottom:16px;">Choose from 45 USPTO categories · Apparel · Tech · Food &amp; Beverage · and more</p>
+
+    <div class="reveal" style="max-width:800px;margin-bottom:24px;padding:16px 20px;border:1px solid #333;background:#0f0f0f;">
+      <div style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#c9a84c;margin-bottom:6px;">Before you purchase</div>
+      <p style="font-size:12px;color:#888880;line-height:1.6;margin:0;">
+        Revvmark reports identify lapsed US trademarks with active search demand. They do not constitute legal advice.
+        A "lapsed" trademark may still be protected in other USPTO classes, internationally, or under common law rights.
+        Always consult a trademark attorney before filing. Opportunity scores reflect demand signals, not legal clearance.
+      </p>
+    </div>
+
+    <div class="otp-pricing-grid reveal">
+      <div class="otp-card">
+        <div class="price-tier">Top 10</div>
+        <div class="price-amount"><sup>$</sup>10</div>
+        <div class="price-period">one-time payment</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><strong>Top 10</strong> ranked opportunities</li>
+          <li>Full opportunity scores</li>
+          <li>USPTO class and filing details</li>
+          <li>Demand signal data</li>
+          <li>Delivered via email</li>
+        </ul>
+        <a href="mailto:contact@revvmark.com" class="price-cta price-cta-outline">Contact Us</a>
+      </div>
+      <div class="otp-card popular">
+        <div class="price-tag">Best Value</div>
+        <div class="price-tier">Top 20</div>
+        <div class="price-amount"><sup>$</sup>20</div>
+        <div class="price-period">one-time payment</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><strong>Top 20</strong> ranked opportunities</li>
+          <li>Full opportunity scores</li>
+          <li>USPTO class and filing details</li>
+          <li>Demand signal data</li>
+          <li>Delivered via email</li>
+          <li><strong>2x the options</strong> — double your choices</li>
+        </ul>
+        <a href="mailto:contact@revvmark.com" class="price-cta price-cta-filled">Contact Us</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq" id="faq">
+    <div class="section-label">Questions</div>
+    <h2 class="reveal">What people ask <em>before subscribing</em></h2>
+    <div class="faq-grid reveal">
+      <div class="faq-item">
+        <div class="faq-q">What exactly is a lapsed trademark?</div>
+        <p class="faq-a">A US trademark that has been abandoned or allowed to expire at the USPTO. Once lapsed, the mark is legally available for re-registration by any third party — including you.</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">How do I act on an opportunity?</div>
+        <p class="faq-a">File directly through the USPTO TEAS portal. Each report includes the exact filing class and a direct link. Typical filing fee is $250–350 per class. We include a plain-English filing guide with every report.</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Is approval guaranteed after I file?</div>
+        <p class="faq-a">No — trademark approval depends on USPTO review. A mark abandoned in one class may still be active in other classes, and the original owner may have common law rights or international registrations under the Madrid Protocol. We surface opportunities with measurable demand signals, but every mark should undergo a professional clearance search before filing. We never guarantee outcomes — consult a trademark attorney.</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Why not just search the USPTO myself?</div>
+        <p class="faq-a">The USPTO database contains millions of entries. We filter for recent lapses, cross-reference against live demand signals, and rank by opportunity quality. Doing this manually takes 10+ hours per month.</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">What categories do you cover?</div>
+        <p class="faq-a">Apparel, food & beverage, beauty, tech, home goods, sports & outdoors, and more. If your category isn't listed, contact us — we expand to new categories based on subscriber demand.</p>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I cancel anytime?</div>
+        <p class="faq-a">Yes. Cancel anytime from your Stripe billing portal — no penalties, no questions. Your access continues until the end of the billing period.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BANNER -->
+  <div class="cta-banner reveal">
+    <h2>The opportunity won't wait. Neither should you.</h2>
+    <div class="cta-banner-right">
+      <a href="mailto:contact@revvmark.com" class="btn-dark">Get In Touch →</a>
+    </div>
+  </div>
+
+  <!-- TERMS OF SERVICE MODAL -->
+  <div class="modal-overlay" id="tosModal">
+    <div class="modal" style="max-width:720px;max-height:80vh;overflow-y:auto;padding:40px;">
+      <button class="modal-close" onclick="closeModal('tosModal')">&times;</button>
+      <div class="modal-title" style="margin-bottom:4px;">Terms of Service</div>
+      <div style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:24px;">Effective March 1, 2026</div>
+
+      <div style="font-family:'DM Sans',sans-serif;font-size:13px;color:var(--muted);line-height:1.7;">
+        <p>These Terms of Service ("Terms") govern your use of the Revvmark platform ("Service") operated by Aetherion Capital LLC ("Company," "we," "us"). By accessing or using the Service, you agree to be bound by these Terms.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">1. Service Description</h3>
+        <p>Revvmark is a trademark intelligence platform that identifies US trademarks with lapsed or abandoned USPTO status and provides data-driven opportunity scoring. Reports are delivered via email with PDF attachments and are accessible through the user dashboard.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">2. Not Legal Advice</h3>
+        <p>The Service is for informational purposes only and does not constitute legal advice. Revvmark does not guarantee the availability or registrability of any trademark. Trademarks shown as "abandoned" or "dead" in the USPTO database may still carry common law rights, international protections under the Madrid Protocol, or residual goodwill. You should consult a qualified trademark attorney before filing any trademark application or making business decisions based on our data.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">3. Accounts &amp; Eligibility</h3>
+        <p>You must be at least 18 years old to use the Service. You are responsible for maintaining the confidentiality of your account credentials. You agree to provide accurate information during registration and to notify us of any unauthorized access.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">4. Subscriptions &amp; Payments</h3>
+        <p>Paid plans are billed monthly through Stripe. Subscription plans include a 14-day free trial. You may cancel at any time; cancellation takes effect at the end of the current billing period. One-time report purchases are non-refundable once the pipeline has been executed and the report has been delivered. We reserve the right to modify pricing with 30 days' notice to active subscribers.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">5. Acceptable Use</h3>
+        <p>You agree not to: (a) resell, redistribute, or publicly publish report data without written permission; (b) use automated tools to scrape or extract data from the Service; (c) attempt to circumvent authentication or access controls; (d) use the Service for any unlawful purpose.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">6. Data Accuracy &amp; Limitation of Liability</h3>
+        <p>While we strive for accuracy, trademark data is sourced from public databases (USPTO TSDR, Google Trends, Amazon) and may contain errors, omissions, or delays. The Service is provided "as is" without warranties of any kind. In no event shall the Company be liable for any indirect, incidental, special, or consequential damages arising from your use of the Service, including but not limited to losses from trademark filing decisions. Our total liability shall not exceed the amount you paid us in the 12 months preceding the claim.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">7. Intellectual Property</h3>
+        <p>All content, branding, scoring algorithms, and report formats are the intellectual property of Aetherion Capital LLC. You retain no ownership rights over delivered reports beyond personal or internal business use.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">8. Termination</h3>
+        <p>We may suspend or terminate your account at any time for violation of these Terms. Upon termination, your access to reports and dashboard data will be revoked. Sections 2, 6, and 7 survive termination.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">9. Governing Law</h3>
+        <p>These Terms are governed by the laws of the State of Wyoming, United States, without regard to conflict of law principles. Any disputes shall be resolved in the courts of Wyoming.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">10. Changes to Terms</h3>
+        <p>We reserve the right to update these Terms at any time. Continued use of the Service after changes constitutes acceptance. Material changes will be communicated via email to registered users.</p>
+
+        <p style="margin-top:24px;color:var(--white);">Questions? Contact us at <a href="mailto:contact@revvmark.com" style="color:var(--gold);">contact@revvmark.com</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRIVACY POLICY MODAL -->
+  <div class="modal-overlay" id="privacyModal">
+    <div class="modal" style="max-width:720px;max-height:80vh;overflow-y:auto;padding:40px;">
+      <button class="modal-close" onclick="closeModal('privacyModal')">&times;</button>
+      <div class="modal-title" style="margin-bottom:4px;">Privacy Policy</div>
+      <div style="font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:24px;">Effective March 1, 2026</div>
+
+      <div style="font-family:'DM Sans',sans-serif;font-size:13px;color:var(--muted);line-height:1.7;">
+        <p>This Privacy Policy describes how Aetherion Capital LLC ("Company," "we," "us") collects, uses, and protects your information when you use the Revvmark platform ("Service").</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">1. Information We Collect</h3>
+        <p><strong style="color:var(--white);">Account Information:</strong> When you register, we collect your name, email address, and a hashed version of your password. We never store plaintext passwords.</p>
+        <p><strong style="color:var(--white);">Payment Information:</strong> Payment processing is handled entirely by Stripe. We do not store credit card numbers, bank account details, or other sensitive financial data on our servers. We retain only your Stripe customer ID for subscription management.</p>
+        <p><strong style="color:var(--white);">Usage Data:</strong> We collect information about which categories you select, reports you view, and general platform usage to improve the Service.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">2. How We Use Your Information</h3>
+        <p>We use your information to: (a) provide and deliver trademark intelligence reports; (b) process payments and manage subscriptions; (c) send transactional emails (reports, password resets, subscription confirmations); (d) improve the Service and develop new features. We do not sell your personal information to third parties.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">3. Third-Party Services</h3>
+        <p>We use the following third-party services that may process your data:</p>
+        <ul style="padding-left:20px;margin:8px 0;">
+          <li><strong style="color:var(--white);">Stripe</strong> — payment processing</li>
+          <li><strong style="color:var(--white);">Resend</strong> — transactional email delivery</li>
+          <li><strong style="color:var(--white);">Render</strong> — application hosting</li>
+          <li><strong style="color:var(--white);">Google Sheets API</strong> — report data storage</li>
+        </ul>
+        <p>Each service operates under its own privacy policy. We only share the minimum data required for each service to function.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">4. Data Retention</h3>
+        <p>We retain your account information for as long as your account is active. Report data is retained for the duration of your subscription plus 90 days. If you delete your account, we will remove your personal data within 30 days, except where retention is required by law or for legitimate business purposes (e.g., financial records).</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">5. Data Security</h3>
+        <p>We implement industry-standard security measures including: encrypted data transmission (TLS/HTTPS), hashed passwords (bcrypt), JWT-based authentication with token expiration, and access controls on all API endpoints. However, no method of electronic transmission or storage is 100% secure.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">6. Cookies</h3>
+        <p>The Service uses browser localStorage to store authentication tokens for session persistence. We do not use third-party tracking cookies or analytics cookies.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">7. Your Rights</h3>
+        <p>You have the right to: (a) access the personal data we hold about you; (b) request correction of inaccurate data; (c) request deletion of your account and associated data; (d) export your report data. To exercise any of these rights, contact us at <a href="mailto:contact@revvmark.com" style="color:var(--gold);">contact@revvmark.com</a>.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">8. Children's Privacy</h3>
+        <p>The Service is not intended for individuals under the age of 18. We do not knowingly collect personal information from children.</p>
+
+        <h3 style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin:20px 0 8px;">9. Changes to This Policy</h3>
+        <p>We may update this Privacy Policy from time to time. We will notify registered users of material changes via email. Continued use of the Service after changes constitutes acceptance of the updated policy.</p>
+
+        <p style="margin-top:24px;color:var(--white);">Questions? Contact us at <a href="mailto:contact@revvmark.com" style="color:var(--gold);">contact@revvmark.com</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Revv<span>mark</span></div>
+    <div class="footer-links">
+      <a href="#how" class="footer-link">How it works</a>
+      <a href="#pricing" class="footer-link">Pricing</a>
+      <a href="#faq" class="footer-link">FAQ</a>
+      <a href="mailto:contact@revvmark.com" class="footer-link" data-cfemail="none">Contact</a>
+      <a href="#" class="footer-link" onclick="openModal('tosModal'); return false;">Terms</a>
+      <a href="#" class="footer-link" onclick="openModal('privacyModal'); return false;">Privacy</a>
+    </div>
+    <div class="footer-copy">© 2026 Revvmark · USPTO Intelligence · Property of Aetherion Capital LLC · Built by NHM Global Advisory (Pty) Ltd.</div>
+  </footer>
+
+  <script>
+    // ── NAV SCROLL ──
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // ── REVEAL ANIMATIONS ──
+    document.addEventListener('DOMContentLoaded', () => {
+      const reveals = document.querySelectorAll('.reveal');
+      reveals.forEach(el => el.classList.add('animate'));
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.05, rootMargin: '0px 0px -40px 0px' });
+      reveals.forEach(el => observer.observe(el));
+    });
+
+    // ── TERMS & PRIVACY MODALS ──
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+  </script>
+</body>
+</html>
